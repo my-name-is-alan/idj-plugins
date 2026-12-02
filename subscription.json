@@ -184,10 +184,10 @@
     {
       "id": "com.idj.bundled.91porn",
       "name": "91Porn",
-      "version": "1.0.17",
+      "version": "1.0.18",
       "type": "video",
       "adult": true,
-      "description": "91Porn 视频列表、分类、搜索、登录与播放地址解析。",
+      "description": "91Porn 视频列表、分类、搜索、账号状态与播放地址解析。",
       "manifest": "packages/91porn.idjplugin"
     },
     {
