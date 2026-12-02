@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "com.idj.911bl",
   "name": "911爆料",
-  "version": "1.0.2",
+  "version": "1.0.7",
   "author": {
     "name": "s949492225",
     "contact": "https://github.com/s949492225/911bl"
@@ -13,6 +13,29 @@
   "entry": "main.js",
   "permissions": {
     "http": [
+      "911bla.com",
+      "*.911bla.com",
+      "911bb9.com",
+      "*.911bb9.com",
+      "blw66.com",
+      "*.blw66.com",
+      "911bl.com",
+      "*.911bl.com",
+      "911blw.com",
+      "*.911blw.com",
+      "911blapp.com",
+      "*.911blapp.com",
+      "hlj.fun",
+      "*.hlj.fun",
+      "hlj01.net",
+      "*.hlj01.net",
+      "ocdjlxow.cc",
+      "*.ocdjlxow.cc",
+      "d9altmxkp5q0i.cloudfront.net",
+      "ggikcnch.cc",
+      "*.ggikcnch.cc",
+      "bet.ggikcnch.cc",
+      "among.ggikcnch.cc",
       "bdpxnamv.cc",
       "*.bdpxnamv.cc",
       "bet.bdpxnamv.cc",
@@ -21,6 +44,29 @@
       "bet.fvbxhiqw.cc"
     ],
     "media": [
+      "911bla.com",
+      "*.911bla.com",
+      "911bb9.com",
+      "*.911bb9.com",
+      "blw66.com",
+      "*.blw66.com",
+      "911bl.com",
+      "*.911bl.com",
+      "911blw.com",
+      "*.911blw.com",
+      "911blapp.com",
+      "*.911blapp.com",
+      "hlj.fun",
+      "*.hlj.fun",
+      "hlj01.net",
+      "*.hlj01.net",
+      "ocdjlxow.cc",
+      "*.ocdjlxow.cc",
+      "d9altmxkp5q0i.cloudfront.net",
+      "ggikcnch.cc",
+      "*.ggikcnch.cc",
+      "bet.ggikcnch.cc",
+      "among.ggikcnch.cc",
       "bdpxnamv.cc",
       "*.bdpxnamv.cc",
       "bet.bdpxnamv.cc",
@@ -28,11 +74,22 @@
       "*.fvbxhiqw.cc",
       "bet.fvbxhiqw.cc",
       "pic.vojggi.cn",
+      "*.biacea.cn",
+      "*.fbnuav.cn",
+      "*.fscxom.cn",
+      "*.hdhwqx.cn",
+      "*.nsxxlj.cn",
+      "*.qbpfpu.cn",
+      "*.uforxk.cn",
+      "*.uoupfrl.cn",
       "*.orwebn.cn",
       "*.rfcbyf.cn",
       "*.micgqv.cn",
       "*.qzorxf.cn",
-      "*.oolrvd.cn"
+      "*.oolrvd.cn",
+      "*.xqysih.cn",
+      "*.mkimfs.cn",
+      "*.rlkrkm.cn"
     ],
     "storage": false,
     "login": false
@@ -50,7 +107,7 @@
   "description": "911爆料：首页、今日大瓜、正文图文与多视频卡片、搜索和 HLS 播放。",
   "integrity": {
     "files": {
-      "main.js": "sha256-AjD01cGrtoOAfQL8Wu33NC4TEbqBGuMzkX1Uyj1pGvo="
+      "main.js": "sha256-pwyXTAD6kKFTa1p5iUUf3IMEkMiAWlWG8jDI/jSlfwE="
     }
   }
 }

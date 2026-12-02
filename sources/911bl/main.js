@@ -18,8 +18,8 @@
  * - IMAGE_TRANSFORM: AES-128-CBC parameters used by the site's image loader
  */
 
-const SITE = 'https://bet.bdpxnamv.cc';
-const SITE_DOMAIN = /(^|\.)(?:bdpxnamv\.cc|fvbxhiqw\.cc)$/i;
+const SITE = 'https://bet.ggikcnch.cc';
+const SITE_DOMAIN = /(^|\.)(?:ggikcnch\.cc|bdpxnamv\.cc|fvbxhiqw\.cc|911bla\.com|911bb9\.com|blw66\.com|911bl\.com|911blw\.com|911blapp\.com|hlj\.fun|hlj01\.net|ocdjlxow\.cc|d9altmxkp5q0i\.cloudfront\.net)$/i;
 const USER_AGENT =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) ' +
   'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
@@ -50,6 +50,7 @@ const AD_MARKER_SELECTOR = [
   '[data-creative-id]',
   'a[rel~="sponsored"]'
 ].join(',');
+const GENERIC_TITLE_PREFIX = /^(?:\d|最新|今日|热点|爆料|视频|高清|原创|网友|抖音|快手)/i;
 
 // Fallback only when the visible top navigation cannot be parsed. Keep this in the same order
 // as the site's primary navbar; dynamically parsed links always take precedence.
@@ -160,9 +161,13 @@ function hasMore(doc) {
 /**
  * Read the site's primary horizontal navigation rather than maintaining a stale copy of the
  * category list. Dropdown items and the older sidebar menu are deliberately excluded.
+ *
+ * Keep these categories flat. The host treats any non-empty `group` as an editorial section and
+ * switches to a hero/poster-shelf layout; omitting it preserves the same single-feed list layout
+ * used by the 91Porn plugin.
  */
 function parseCategories(doc) {
-  const out = [{ id: 'home', name: '首页', group: '首页', isHome: true }];
+  const out = [{ id: 'home', name: '首页', isHome: true }];
   const seen = { home: true };
   const links = doc.select('#navbar .navbar-nav.mr-auto > li.nav-item > a.nav-link');
   for (const link of links) {
@@ -178,12 +183,12 @@ function parseCategories(doc) {
     const name = cleanText(link.text());
     if (!id || !name || seen[id]) continue;
     seen[id] = true;
-    out.push({ id: id, name: name, group: name });
+    out.push({ id: id, name: name });
   }
   if (out.length > 1) return out;
 
   for (const row of FALLBACK_CATEGORIES) {
-    out.push({ id: row[0], name: row[1], group: row[1] });
+    out.push({ id: row[0], name: row[1] });
   }
   return out;
 }
@@ -253,6 +258,7 @@ function parseItems(doc, pageUrl) {
   const items = [];
   const seen = {};
   const seenTitles = {};
+  const seenTopics = {};
   const cards = doc.select('article[itemtype*="BlogPosting"]');
   for (const card of cards) {
     if (isAdCard(card)) continue;
@@ -266,12 +272,17 @@ function parseItems(doc, pageUrl) {
       .replace(/\s*热搜\s*HOT\s*$/i, '')
       || cleanText(card.selectFirst('[itemprop="headline"]')?.text());
     const titleKey = title.toLowerCase().replace(/[\s·•,，:：\-_|/]+/g, '');
-    const cardText = cleanText(card.text());
-    if (!id || !title || isAdTitle(title) || PROMO_TEXT.test(cardText)
-        || seen[id] || seenTitles[titleKey]) continue;
-
     const published = card.selectFirst('[itemprop="datePublished"]');
     const date = cleanText(published?.attr('content') || published?.text()).slice(0, 10);
+    const titleCompact = title.toLowerCase()
+      .replace(/[\s·•,，。.!！?？:：;；\-_/|（）()【】\[\]「」'"“”]+/g, '');
+    const topicKey = date && titleCompact.length >= 12 && !GENERIC_TITLE_PREFIX.test(titleCompact)
+      ? titleCompact.slice(0, 7) + '@' + date
+      : '';
+    const cardText = cleanText(card.text());
+    if (!id || !title || isAdTitle(title) || PROMO_TEXT.test(cardText)
+        || seen[id] || seenTitles[titleKey] || (topicKey && seenTopics[topicKey])) continue;
+
     const info = cleanText(card.selectFirst('.post-card-info')?.text());
     // Ad slots that accidentally carry BlogPosting markup normally lack both publication
     // metadata and the site's category line. Do not promote such incomplete cards to content.
@@ -279,6 +290,7 @@ function parseItems(doc, pageUrl) {
 
     seen[id] = true;
     seenTitles[titleKey] = true;
+    if (topicKey) seenTopics[topicKey] = true;
     const item = { id: id, title: title };
     const cover = cardCover(card, pageUrl || SITE + '/');
     if (cover) {
@@ -450,14 +462,21 @@ function parseNestedArchiveList(root, pageUrl, videoCount, headingTexts) {
     const cls = String(node.attr('class') || '').toLowerCase();
     const href = node.attr('href');
     if (href) {
+      const isPrimaryButton = cls.split(/\s+/).indexOf('btn-primary') >= 0;
+      // Article-sidebar "热门推荐" links also point at /archives/ but have no thumbnail. Only the
+      // article's primary collection buttons belong to the nested list.
+      if (!isPrimaryButton) {
+        pendingCover = '';
+        pendingCaption = '';
+        continue;
+      }
       const id = archiveUrl(href, pageUrl);
       const rel = String(node.attr('rel') || '').toLowerCase();
       const linkTitle = cleanText(node.text())
         .replace(/^[-–—\s]+/, '')
         .replace(/^\d{1,2}\s+/, '')
         .replace(/\s*点击观看\s*$/i, '');
-      const isPrimaryButton = cls.split(/\s+/).indexOf('btn-primary') >= 0;
-      const title = isPrimaryButton ? (cleanText(pendingTitle) || linkTitle) : (linkTitle || cleanText(pendingTitle));
+      const title = cleanText(pendingTitle) || linkTitle;
       if (!id || !title || id === pageUrl || seen[id] || isAdTitle(title)
           || /\b(?:sponsored|advertisement)\b/.test(rel)) {
         pendingCover = '';
