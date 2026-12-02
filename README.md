@@ -20,12 +20,12 @@ https://my-name-is-alan.github.io/idj-plugins/subscription.json
 | :--- | :--- |
 | 插件名称 | 911爆料 |
 | 插件 ID | `com.idj.911bl` |
-| 当前版本 | `1.0.1` |
+| 当前版本 | `1.0.6` |
 | 插件包 | `packages/911bl.idjplugin` |
 | 源码目录 | `sources/911bl/` |
 | 独立源码仓库 | https://github.com/s949492225/911bl |
 
-插件支持站点主分类、滚动分页、搜索、图文视频混排详情、二级列表和 HLS 多线路播放，并会过滤广告、赞助和推广卡片。
+插件支持站点主分类、单一列表流、滚动分页、搜索、图文视频混排详情、二级列表和 HLS 多线路播放，并会过滤广告、赞助和推广卡片。
 
 > `com.idj.911bl` 是新的独立插件 ID，不会从旧的 `com.idj.fvbxhiqw` 自动升级。安装新版并确认正常后，可以手动移除旧插件。
 
@@ -37,7 +37,7 @@ https://my-name-is-alan.github.io/idj-plugins/subscription.json
 | :--- | :--- | :--- |
 | **twobirdsfly / Hentai-Park** | https://github.com/twobirdsfly/Hentai-Park | `packages/hp-*.idjplugin`（共 40 个 `com.iduanju.hp.*` 插件）：基于 `Hentai-Park` 开源项目的站点解析规则适配封装为 `idj1` 格式，完整保留原作者及仓库链接。 |
 | **s949492225（syiyi）** | https://github.com/s949492225/91porn | `packages/91porn.idjplugin`（`com.idj.bundled.91porn`）：91Porn 视频源插件源码与维护版本，修复登录、最近加精和当前最热播放解析。 |
-| **s949492225（911爆料）** | https://github.com/s949492225/911bl | `packages/911bl.idjplugin`（`com.idj.911bl`）：911爆料独立插件，支持主分类、滚动分页、图文视频混排、二级列表、多线路播放与广告过滤（需搭配 App `v1.0.9+`）。 |
+| **s949492225（911爆料）** | https://github.com/s949492225/911bl | `packages/911bl.idjplugin`（`com.idj.911bl`）：911爆料独立插件，支持主分类、单一列表流、滚动分页、图文视频混排、二级列表、多线路播放与广告过滤（需搭配 App `v1.0.9+`）。 |
 | **iDuanJu 社区维护** | https://github.com/my-name-is-alan/idj-plugins | 短剧（红果短剧、黄果短剧）、小说（番茄小说，内置 `openfanqie` MIT 搜索协议模块）、视频（探花视频，会员拦截页→CDN 直连播放）、音乐（网易云音乐、汽水音乐、QQ 音乐、酷狗音乐、全平台音乐目录）、漫画（包子漫画、MangaDex、18comic、Komikindo、Manga18fx）及常见视频插件。 |
 
 如原作者对本仓库的收录、署名方式或内容有任何意见与调整需求，请随时提交 Issue，我们将第一时间配合修改或下架。
