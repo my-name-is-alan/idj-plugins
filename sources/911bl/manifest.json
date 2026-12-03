@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "com.idj.911bl",
   "name": "911爆料",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "author": {
     "name": "s949492225",
     "contact": "https://github.com/s949492225/911bl"
@@ -32,6 +32,14 @@
       "ocdjlxow.cc",
       "*.ocdjlxow.cc",
       "d9altmxkp5q0i.cloudfront.net",
+      "lhgyonrx.cc",
+      "*.lhgyonrx.cc",
+      "bet.lhgyonrx.cc",
+      "among.lhgyonrx.cc",
+      "nietkirs.cc",
+      "*.nietkirs.cc",
+      "bet.nietkirs.cc",
+      "among.nietkirs.cc",
       "ggikcnch.cc",
       "*.ggikcnch.cc",
       "bet.ggikcnch.cc",
@@ -63,6 +71,14 @@
       "ocdjlxow.cc",
       "*.ocdjlxow.cc",
       "d9altmxkp5q0i.cloudfront.net",
+      "lhgyonrx.cc",
+      "*.lhgyonrx.cc",
+      "bet.lhgyonrx.cc",
+      "among.lhgyonrx.cc",
+      "nietkirs.cc",
+      "*.nietkirs.cc",
+      "bet.nietkirs.cc",
+      "among.nietkirs.cc",
       "ggikcnch.cc",
       "*.ggikcnch.cc",
       "bet.ggikcnch.cc",
@@ -107,7 +123,7 @@
   "description": "911爆料：首页、今日大瓜、正文图文与多视频卡片、搜索和 HLS 播放。",
   "integrity": {
     "files": {
-      "main.js": "sha256-pwyXTAD6kKFTa1p5iUUf3IMEkMiAWlWG8jDI/jSlfwE="
+      "main.js": "sha256-reJcz1wH7gkZjQdAlXeZVITRNemXgFiMSlMOAGoeIRg="
     }
   }
 }

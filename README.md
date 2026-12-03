@@ -20,7 +20,7 @@ https://my-name-is-alan.github.io/idj-plugins/subscription.json
 | :--- | :--- |
 | 插件名称 | 911爆料 |
 | 插件 ID | `com.idj.911bl` |
-| 当前版本 | `1.0.7` |
+| 当前版本 | `1.0.8` |
 | 插件包 | `packages/911bl.idjplugin` |
 | 源码目录 | `sources/911bl/` |
 | 独立源码仓库 | https://github.com/s949492225/911bl |

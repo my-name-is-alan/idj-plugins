@@ -18,8 +18,8 @@
  * - IMAGE_TRANSFORM: AES-128-CBC parameters used by the site's image loader
  */
 
-const SITE = 'https://bet.ggikcnch.cc';
-const SITE_DOMAIN = /(^|\.)(?:ggikcnch\.cc|bdpxnamv\.cc|fvbxhiqw\.cc|911bla\.com|911bb9\.com|blw66\.com|911bl\.com|911blw\.com|911blapp\.com|hlj\.fun|hlj01\.net|ocdjlxow\.cc|d9altmxkp5q0i\.cloudfront\.net)$/i;
+const SITE = 'https://bet.lhgyonrx.cc';
+const SITE_DOMAIN = /(^|\.)(?:lhgyonrx\.cc|nietkirs\.cc|ggikcnch\.cc|bdpxnamv\.cc|fvbxhiqw\.cc|911bla\.com|911bb9\.com|blw66\.com|911bl\.com|911blw\.com|911blapp\.com|hlj\.fun|hlj01\.net|ocdjlxow\.cc|d9altmxkp5q0i\.cloudfront\.net)$/i;
 const USER_AGENT =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) ' +
   'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';

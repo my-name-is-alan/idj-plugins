@@ -9,7 +9,7 @@
 |---|---|
 | 插件名称 | 911爆料 |
 | 插件 ID | `com.idj.911bl` |
-| 当前版本 | `1.0.7` |
+| 当前版本 | `1.0.8` |
 | 插件类型 | `video` |
 | 源码仓库 | https://github.com/s949492225/911bl |
 | 发布仓库 | https://github.com/my-name-is-alan/idj-plugins |
