@@ -18,8 +18,21 @@
  * - IMAGE_TRANSFORM: AES-128-CBC parameters used by the site's image loader
  */
 
-const SITE = 'https://bet.lhgyonrx.cc';
-const SITE_DOMAIN = /(^|\.)(?:lhgyonrx\.cc|nietkirs\.cc|ggikcnch\.cc|bdpxnamv\.cc|fvbxhiqw\.cc|911bla\.com|911bb9\.com|blw66\.com|911bl\.com|911blw\.com|911blapp\.com|hlj\.fun|hlj01\.net|ocdjlxow\.cc|d9altmxkp5q0i\.cloudfront\.net)$/i;
+// The release page is stable while its bet.* routes rotate. Resolve it periodically and prefer the
+// current route when authorized. Newly discovered routes prompt for permission; authorized but
+// unavailable routes fall back to the fixed, declared entries.
+const DOMAIN_RELEASE_URL = 'https://911bla.com/';
+const FALLBACK_SITE = 'https://blw66.com';
+const STABLE_SITE = 'https://d9altmxkp5q0i.cloudfront.net';
+const SITE_REFRESH_MS = 2 * 60 * 60 * 1000;
+const SITE_STATE = {
+  base: FALLBACK_SITE,
+  checkedAt: 0,
+  promise: null,
+  permissionError: null,
+  hosts: {}
+};
+const SITE_DOMAIN = /(^|\.)(?:lhgyonrx\.cc|nietkirs\.cc|ggikcnch\.cc|bdpxnamv\.cc|fvbxhiqw\.cc|pvopgbrm\.cc|wbntinmk\.cc|911bla\.com|911bb9\.com|blw66\.com|911bl\.com|911blw\.com|911blapp\.com|hlj\.fun|hlj01\.net|ocdjlxow\.cc|d9altmxkp5q0i\.cloudfront\.net)$/i;
 const USER_AGENT =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) ' +
   'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
@@ -51,6 +64,10 @@ const AD_MARKER_SELECTOR = [
   'a[rel~="sponsored"]'
 ].join(',');
 const GENERIC_TITLE_PREFIX = /^(?:\d|最新|今日|热点|爆料|视频|高清|原创|网友|抖音|快手)/i;
+
+function siteBase() {
+  return SITE_STATE.base;
+}
 
 // Fallback only when the visible top navigation cannot be parsed. Keep this in the same order
 // as the site's primary navbar; dynamically parsed links always take precedence.
@@ -99,13 +116,13 @@ function absoluteUrl(value, base) {
     .replace(/\\\//g, '/');
   if (!url || /^(?:data|javascript|about):/i.test(url)) return '';
   if (url.indexOf('//') === 0) url = 'https:' + url;
-  return host.url.resolve(base || SITE + '/', url);
+  return host.url.resolve(base || siteBase() + '/', url);
 }
 
 function requestHeaders(referer) {
   return {
     'User-Agent': USER_AGENT,
-    'Referer': referer || SITE + '/',
+    'Referer': referer || siteBase() + '/',
     'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.6'
   };
@@ -114,14 +131,14 @@ function requestHeaders(referer) {
 function mediaHeaders(pageUrl) {
   return {
     'User-Agent': USER_AGENT,
-    'Referer': pageUrl || SITE + '/',
+    'Referer': pageUrl || siteBase() + '/',
     'Accept': '*/*',
     'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.6'
   };
 }
 
 async function requestPage(url, referer) {
-  const target = absoluteUrl(url, referer || SITE + '/');
+  const target = absoluteUrl(url, referer || siteBase() + '/');
   if (!target) throw host.error('E_PARSE', '页面地址为空');
   const res = await host.http.request({
     url: target,
@@ -134,24 +151,218 @@ async function requestPage(url, referer) {
   }
   const body = String(res.body == null ? '' : res.body);
   if (!body.trim()) throw host.error('E_PARSE', '页面正文为空：' + target);
+  const finalUrl = res.url || target;
+  rememberSiteUrl(finalUrl);
   return {
     body: body,
-    url: res.url || target,
-    doc: host.html.parse(body, res.url || target)
+    url: finalUrl,
+    doc: host.html.parse(body, finalUrl)
   };
 }
 
 function listUrl(category, page) {
   const id = cleanText(category) || 'home';
   const p = pageNumber(page);
-  if (id === 'home') return SITE + '/' + (p > 1 ? 'page/' + p + '/' : '');
-  return SITE + '/category/' + encodeURIComponent(id) + '/' + (p > 1 ? p + '/' : '');
+  if (id === 'home') return siteBase() + '/' + (p > 1 ? 'page/' + p + '/' : '');
+  return siteBase() + '/category/' + encodeURIComponent(id) + '/' + (p > 1 ? p + '/' : '');
 }
 
 function searchUrl(keyword, page) {
   const q = cleanText(keyword);
   const p = pageNumber(page);
-  return SITE + '/search/' + encodeURIComponent(q) + '/' + (p > 1 ? p + '/' : '');
+  return siteBase() + '/search/' + encodeURIComponent(q) + '/' + (p > 1 ? p + '/' : '');
+}
+
+function hostFromUrl(value) {
+  const m = String(value == null ? '' : value).match(/^https?:\/\/([^/?#]+)/i);
+  return m ? m[1].toLowerCase() : '';
+}
+
+function rememberSiteUrl(value) {
+  const host = hostFromUrl(value);
+  if (host) SITE_STATE.hosts[host] = true;
+}
+
+function siteHost() {
+  return hostFromUrl(siteBase());
+}
+
+function isSiteHost(value) {
+  const host = String(value == null ? '' : value).toLowerCase();
+  return !!host && (host === siteHost() || SITE_STATE.hosts[host] === true || SITE_DOMAIN.test(host));
+}
+
+function permissionErrorFor(bases) {
+  const hosts = [];
+  const seen = {};
+  for (const base of bases) {
+    const domain = hostFromUrl(base);
+    if (!domain || seen[domain]) continue;
+    seen[domain] = true;
+    hosts.push(domain);
+  }
+  return host.error(
+    'E_PERMISSION',
+    '发现站点新线路 ' + hosts.join('、')
+      + ' 尚未授权。请打开「我的 → 插件管理 → 911爆料 → 可访问的域名 → 添加域名」，添加后返回重试。'
+  );
+}
+
+function isPermissionError(error) {
+  return String(error && (error.code || error.message) || error || '')
+    .match(/E_PERMISSION|未授权|未声明|白名单|域名/i);
+}
+
+function releaseCandidateBases(body) {
+  const encoded = String(body == null ? '' : body)
+    .match(/Base64\.decode\(['"]([^'"]+)['"]\)/i);
+  if (!encoded || !host.codec || typeof host.codec.base64Decode !== 'function') {
+    return [];
+  }
+
+  let decoded;
+  try {
+    decoded = String(host.codec.base64Decode(encoded[1]) || '');
+  } catch (_) {
+    return [];
+  }
+  const normalized = decoded.replace(/\\\//g, '/');
+  const roots = [];
+  const seenRoots = {};
+  const rootPattern = /words\.random\(\)\s*\+\s*['"]\.([a-z0-9.-]+)['"]/gi;
+  let match;
+  while ((match = rootPattern.exec(normalized)) !== null) {
+    const root = String(match[1] || '').toLowerCase().replace(/^\.+|\.+$/g, '');
+    if (!root || !/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i.test(root)
+        || root.indexOf('.') < 0 || !/[a-z]/i.test(root) || seenRoots[root]) continue;
+    seenRoots[root] = true;
+    roots.push(root);
+  }
+
+  const candidates = roots.map(function (root) {
+    return 'https://bet.' + root;
+  });
+  const stablePattern = /https:\/\/[a-z0-9.-]+\.cloudfront\.net/i;
+  const stable = normalized.match(stablePattern);
+  if (stable) candidates.push(stable[0].replace(/\/+$/, ''));
+  for (const candidate of candidates) rememberSiteUrl(candidate);
+  return candidates;
+}
+
+async function probeSite(base) {
+  const root = String(base || '').replace(/\/+$/, '');
+  if (!/^https:\/\//i.test(root)) return false;
+  const res = await host.http.request({
+    url: root + '/',
+    headers: {
+      'User-Agent': USER_AGENT,
+      'Referer': root + '/',
+      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.6'
+    },
+    timeout: 10000
+  });
+  const body = String(res.body == null ? '' : res.body);
+  const valid = res.status >= 200 && res.status < 300 && body.length > 500
+    && /(?:post-card|post-list|id=["']navbar|archives\/)/i.test(body);
+  if (valid) rememberSiteUrl(res.url || root + '/');
+  return valid;
+}
+
+async function refreshSite() {
+  let discovered = [];
+  try {
+    const release = await host.http.request({
+      url: DOMAIN_RELEASE_URL,
+      headers: requestHeaders(DOMAIN_RELEASE_URL),
+      timeout: 10000
+    });
+    if (release.status >= 200 && release.status < 300) {
+      discovered = releaseCandidateBases(release.body);
+    }
+  } catch (_) {
+    // Falling back to fixed sites is expected when the release page is unavailable.
+  }
+
+  const denied = [];
+  if (typeof host.http.allowed === 'function') {
+    for (const candidate of discovered) {
+      if (!host.http.allowed(candidate + '/')) denied.push(candidate);
+    }
+  }
+  if (denied.length) {
+    const error = permissionErrorFor(denied);
+    SITE_STATE.permissionError = error;
+    host.log('[911bl] ' + error.message);
+    throw error;
+  }
+  SITE_STATE.permissionError = null;
+
+  const candidates = [];
+  const seen = {};
+  for (const candidate of discovered.concat([STABLE_SITE, FALLBACK_SITE])) {
+    const base = String(candidate || '').replace(/\/+$/, '');
+    if (!base || seen[base]) continue;
+    seen[base] = true;
+    candidates.push(base);
+  }
+  for (const candidate of candidates) {
+    if (typeof host.http.allowed === 'function' && !host.http.allowed(candidate + '/')) {
+      host.log('[911bl] 跳过未授权线路 ' + candidate + '，请在插件详情「可访问的域名」中添加');
+      continue;
+    }
+    try {
+      if (await probeSite(candidate)) {
+        SITE_STATE.base = candidate;
+        rememberSiteUrl(candidate);
+        host.log('[911bl] 使用站点入口 ' + candidate);
+        return candidate;
+      }
+    } catch (error) {
+      if (isPermissionError(error)) {
+        const deniedError = permissionErrorFor([candidate]);
+        SITE_STATE.permissionError = deniedError;
+        host.log('[911bl] ' + deniedError.message);
+        throw deniedError;
+      }
+    }
+  }
+  return FALLBACK_SITE;
+}
+
+async function ensureSite() {
+  // Node unit tests and older hosts without codec keep the deterministic fallback. The real App
+  // always provides host.codec, which is required to unpack the release page.
+  if (!host.codec || typeof host.codec.base64Decode !== 'function') {
+    SITE_STATE.base = FALLBACK_SITE;
+    return SITE_STATE.base;
+  }
+  if (SITE_STATE.permissionError) throw SITE_STATE.permissionError;
+  if (SITE_STATE.checkedAt && Date.now() - SITE_STATE.checkedAt < SITE_REFRESH_MS) {
+    return SITE_STATE.base;
+  }
+  if (!SITE_STATE.promise) {
+    const refresh = refreshSite().then(function (base) {
+      SITE_STATE.base = base;
+      SITE_STATE.checkedAt = Date.now();
+      return base;
+    }).catch(function (error) {
+      SITE_STATE.base = FALLBACK_SITE;
+      SITE_STATE.checkedAt = Date.now();
+      if (isPermissionError(error)) {
+        SITE_STATE.permissionError = error;
+        return FALLBACK_SITE;
+      }
+      return FALLBACK_SITE;
+    });
+    SITE_STATE.promise = refresh.then(function (base) {
+      SITE_STATE.promise = null;
+      return base;
+    });
+  }
+  const base = await SITE_STATE.promise;
+  if (SITE_STATE.permissionError) throw SITE_STATE.permissionError;
+  return base;
 }
 
 function hasMore(doc) {
@@ -219,14 +430,17 @@ function imageCaption(node) {
 }
 
 function archiveUrl(value, base) {
-  const url = absoluteUrl(value, base || SITE + '/');
+  const url = absoluteUrl(value, base || siteBase() + '/');
   const m = String(url).match(/^https:\/\/([^/]+)\/archives\/([^/?#]+)\/?/i);
   if (!m) return '';
   const host = m[1].toLowerCase();
-  // The site rotates between mirrors and may redirect a request before returning HTML. Keep the
-  // final page's declared mirror in archive IDs instead of forcing a second redirect, while still
-  // accepting old cached IDs from the former domain.
-  return SITE_DOMAIN.test(host) ? 'https://' + host + '/archives/' + m[2] + '/' : '';
+  return isSiteHost(host) ? siteBase() + '/archives/' + m[2] + '/' : '';
+}
+
+function archivePathUrl(value, base) {
+  const url = absoluteUrl(value, base || siteBase() + '/');
+  const m = String(url).match(/^https:\/\/[^/]+\/archives\/([^/?#]+)\/?/i);
+  return m ? siteBase() + '/archives/' + m[1] + '/' : '';
 }
 
 function isAdTitle(value) {
@@ -267,7 +481,7 @@ function parseItems(doc, pageUrl) {
     if (!linkNode) continue;
     const rel = String(linkNode.attr('rel') || '').toLowerCase();
     if (/\b(?:sponsored|advertisement)\b/.test(rel)) continue;
-    const id = archiveUrl(linkNode.attr('href'), pageUrl || SITE + '/');
+    const id = archiveUrl(linkNode.attr('href'), pageUrl || siteBase() + '/');
     const title = cleanText(card.selectFirst('h2.post-card-title')?.text())
       .replace(/\s*热搜\s*HOT\s*$/i, '')
       || cleanText(card.selectFirst('[itemprop="headline"]')?.text());
@@ -292,10 +506,10 @@ function parseItems(doc, pageUrl) {
     seenTitles[titleKey] = true;
     if (topicKey) seenTopics[topicKey] = true;
     const item = { id: id, title: title };
-    const cover = cardCover(card, pageUrl || SITE + '/');
+    const cover = cardCover(card, pageUrl || siteBase() + '/');
     if (cover) {
       item.cover = cover;
-      item.coverHeaders = mediaHeaders(pageUrl || SITE + '/');
+      item.coverHeaders = mediaHeaders(pageUrl || siteBase() + '/');
       if (imageNeedsDecrypt(cover)) item.coverTransform = IMAGE_TRANSFORM;
     }
 
@@ -577,12 +791,18 @@ function parseDetail(doc, pageUrl) {
 function detailUrl(value) {
   const raw = cleanText(value);
   if (!raw) throw host.error('E_PARSE', '详情 ID 为空');
-  return absoluteUrl(raw, SITE + '/');
+  return archivePathUrl(raw, siteBase() + '/')
+    || absoluteUrl(raw, siteBase() + '/');
 }
 
 export default {
+  async init() {
+    await ensureSite();
+  },
+
   async home() {
-    const page = await requestPage(listUrl('home', 1), SITE + '/');
+    await ensureSite();
+    const page = await requestPage(listUrl('home', 1), siteBase() + '/');
     const loaded = {
       items: parseItems(page.doc, page.url),
       hasMore: hasMore(page.doc)
@@ -593,9 +813,10 @@ export default {
   },
 
   async category({ id, page }) {
+    await ensureSite();
     const category = cleanText(id) || 'home';
     const p = pageNumber(page);
-    const loaded = await loadList(listUrl(category, p), SITE + '/');
+    const loaded = await loadList(listUrl(category, p), siteBase() + '/');
     return {
       items: loaded.items,
       page: p,
@@ -604,10 +825,11 @@ export default {
   },
 
   async search({ keyword, page }) {
+    await ensureSite();
     const q = cleanText(keyword);
     if (!q) return { items: [], page: 1, hasMore: false };
     const p = pageNumber(page);
-    const loaded = await loadList(searchUrl(q, p), SITE + '/');
+    const loaded = await loadList(searchUrl(q, p), siteBase() + '/');
     return {
       items: loaded.items,
       page: p,
@@ -616,14 +838,16 @@ export default {
   },
 
   async detail({ id }) {
+    await ensureSite();
     const url = detailUrl(id);
-    const page = await requestPage(url, SITE + '/');
+    const page = await requestPage(url, siteBase() + '/');
     return parseDetail(page.doc, page.url);
   },
 
   async play({ id, episodeId }) {
+    await ensureSite();
     const url = detailUrl(id);
-    const page = await requestPage(url, SITE + '/');
+    const page = await requestPage(url, siteBase() + '/');
     const body = parseBody(page.doc, page.url);
     const m = String(episodeId || '').match(/^video:(\d+)$/);
     const index = m ? Number(m[1]) : 0;

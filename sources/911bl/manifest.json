@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "com.idj.911bl",
   "name": "911爆料",
-  "version": "1.0.8",
+  "version": "1.0.10",
   "author": {
     "name": "s949492225",
     "contact": "https://github.com/s949492225/911bl"
@@ -49,7 +49,11 @@
       "bet.bdpxnamv.cc",
       "among.bdpxnamv.cc",
       "*.fvbxhiqw.cc",
-      "bet.fvbxhiqw.cc"
+      "bet.fvbxhiqw.cc",
+      "pvopgbrm.cc",
+      "*.pvopgbrm.cc",
+      "wbntinmk.cc",
+      "*.wbntinmk.cc"
     ],
     "media": [
       "911bla.com",
@@ -89,6 +93,10 @@
       "among.bdpxnamv.cc",
       "*.fvbxhiqw.cc",
       "bet.fvbxhiqw.cc",
+      "pvopgbrm.cc",
+      "*.pvopgbrm.cc",
+      "wbntinmk.cc",
+      "*.wbntinmk.cc",
       "pic.vojggi.cn",
       "*.biacea.cn",
       "*.fbnuav.cn",
@@ -123,7 +131,7 @@
   "description": "911爆料：首页、今日大瓜、正文图文与多视频卡片、搜索和 HLS 播放。",
   "integrity": {
     "files": {
-      "main.js": "sha256-reJcz1wH7gkZjQdAlXeZVITRNemXgFiMSlMOAGoeIRg="
+      "main.js": "sha256-2vKLPx8xEx2Mc1sQc/jmnEnVjt2hi1gSGNShVHou/Zc="
     }
   }
 }
