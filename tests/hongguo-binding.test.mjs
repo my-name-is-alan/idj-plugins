@@ -646,3 +646,33 @@ test('accountHistory resolves episodeNumber from series_detail.vid_list and read
   assert.equal(res.items[2].episodeNumber, 66);
   assert.equal(res.items[2].updatedAtMs, 1765000700000);
 });
+
+test('accountHistory uses App explicit episode when Web history is clamped to a partial vid_list', async () => {
+  const r = await runtime({
+    request: async o => {
+      if (o.url.includes('/device_register/')) return { status: 200, body: JSON.stringify(fixture) };
+      if (o.url.includes('/reading/bookapi/read_progress/list/v1/')) {
+        return { status: 200, body: JSON.stringify({ code: 0, data: { video_data: [{
+          series_id: '7710217059786837016', vid: '77102190836895119', vid_index: 60,
+          last_watch_time: 1796397200, current_play_time: 12000, current_total_time: 60000,
+        }] } }) };
+      }
+      if (o.url.includes('/api/pc/watch-history')) {
+        return { status: 200, body: JSON.stringify({ isSuccess: true, data: { list: [{
+          series_id: '7710217059786837016', item_id: 'v1_is07rz7bqhJj_3Z3fkzRQpW_JHM',
+          read_timestamp: 1796397274, clamped_to_max_episode: true,
+          series_detail: { series_id: '7710217059786837016', series_name: '这个家我罩了2',
+            episode_cnt: 60, accessible_episode_cnt: 5,
+            vid_list: ['v1_1', 'v1_2', 'v1_3', 'v1_4', 'v1_5'] },
+        }] } }) };
+      }
+      return { status: 200, headers: { date: new Date().toUTCString() }, body: '' };
+    },
+  });
+  const res = await r.plugin.accountHistory();
+  assert.equal(res.items.length, 1);
+  assert.equal(res.items[0].title, '这个家我罩了2');
+  assert.equal(res.items[0].episodeNumber, 60);
+  assert.equal(res.items[0].episodeCount, 60);
+  assert.equal(res.items[0].updatedAtMs, 1796397274000);
+});
