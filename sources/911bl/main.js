@@ -29,10 +29,9 @@ const SITE_STATE = {
   base: FALLBACK_SITE,
   checkedAt: 0,
   promise: null,
-  permissionError: null,
   hosts: {}
 };
-const SITE_DOMAIN = /(^|\.)(?:lhgyonrx\.cc|nietkirs\.cc|ggikcnch\.cc|bdpxnamv\.cc|fvbxhiqw\.cc|pvopgbrm\.cc|wbntinmk\.cc|911bla\.com|911bb9\.com|blw66\.com|911bl\.com|911blw\.com|911blapp\.com|hlj\.fun|hlj01\.net|ocdjlxow\.cc|d9altmxkp5q0i\.cloudfront\.net)$/i;
+const SITE_DOMAIN = /(^|\.)(?:lhgyonrx\.cc|nietkirs\.cc|ggikcnch\.cc|bdpxnamv\.cc|fvbxhiqw\.cc|pvopgbrm\.cc|wbntinmk\.cc|exfnpdyv\.cc|alwrwmoz\.cc|911bla\.com|911bb9\.com|blw66\.com|911bl\.com|911blw\.com|911blapp\.com|hlj\.fun|hlj01\.net|ocdjlxow\.cc|d9altmxkp5q0i\.cloudfront\.net)$/i;
 const USER_AGENT =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) ' +
   'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
@@ -192,22 +191,6 @@ function isSiteHost(value) {
   return !!host && (host === siteHost() || SITE_STATE.hosts[host] === true || SITE_DOMAIN.test(host));
 }
 
-function permissionErrorFor(bases) {
-  const hosts = [];
-  const seen = {};
-  for (const base of bases) {
-    const domain = hostFromUrl(base);
-    if (!domain || seen[domain]) continue;
-    seen[domain] = true;
-    hosts.push(domain);
-  }
-  return host.error(
-    'E_PERMISSION',
-    '发现站点新线路 ' + hosts.join('、')
-      + ' 尚未授权。请打开「我的 → 插件管理 → 911爆料 → 可访问的域名 → 添加域名」，添加后返回重试。'
-  );
-}
-
 function isPermissionError(error) {
   return String(error && (error.code || error.message) || error || '')
     .match(/E_PERMISSION|未授权|未声明|白名单|域名/i);
@@ -284,33 +267,22 @@ async function refreshSite() {
     // Falling back to fixed sites is expected when the release page is unavailable.
   }
 
-  const denied = [];
-  if (typeof host.http.allowed === 'function') {
-    for (const candidate of discovered) {
-      if (!host.http.allowed(candidate + '/')) denied.push(candidate);
-    }
-  }
-  if (denied.length) {
-    const error = permissionErrorFor(denied);
-    SITE_STATE.permissionError = error;
-    host.log('[911bl] ' + error.message);
-    throw error;
-  }
-  SITE_STATE.permissionError = null;
-
   const candidates = [];
   const seen = {};
+  const discoveredHosts = {};
+  for (const candidate of discovered) {
+    const base = String(candidate || '').replace(/\/+$/, '');
+    if (base && base !== STABLE_SITE && base !== FALLBACK_SITE) discoveredHosts[base] = true;
+  }
   for (const candidate of discovered.concat([STABLE_SITE, FALLBACK_SITE])) {
     const base = String(candidate || '').replace(/\/+$/, '');
     if (!base || seen[base]) continue;
     seen[base] = true;
     candidates.push(base);
   }
+  let skipRemainingDiscovered = false;
   for (const candidate of candidates) {
-    if (typeof host.http.allowed === 'function' && !host.http.allowed(candidate + '/')) {
-      host.log('[911bl] 跳过未授权线路 ' + candidate + '，请在插件详情「可访问的域名」中添加');
-      continue;
-    }
+    if (skipRemainingDiscovered && discoveredHosts[candidate]) continue;
     try {
       if (await probeSite(candidate)) {
         SITE_STATE.base = candidate;
@@ -319,12 +291,9 @@ async function refreshSite() {
         return candidate;
       }
     } catch (error) {
-      if (isPermissionError(error)) {
-        const deniedError = permissionErrorFor([candidate]);
-        SITE_STATE.permissionError = deniedError;
-        host.log('[911bl] ' + deniedError.message);
-        throw deniedError;
-      }
+      const message = String(error && error.message || error || '');
+      host.log('[911bl] 线路不可用 ' + candidate + (message ? '：' + message : ''));
+      if (isPermissionError(error) && discoveredHosts[candidate]) skipRemainingDiscovered = true;
     }
   }
   return FALLBACK_SITE;
@@ -337,7 +306,6 @@ async function ensureSite() {
     SITE_STATE.base = FALLBACK_SITE;
     return SITE_STATE.base;
   }
-  if (SITE_STATE.permissionError) throw SITE_STATE.permissionError;
   if (SITE_STATE.checkedAt && Date.now() - SITE_STATE.checkedAt < SITE_REFRESH_MS) {
     return SITE_STATE.base;
   }
@@ -346,13 +314,9 @@ async function ensureSite() {
       SITE_STATE.base = base;
       SITE_STATE.checkedAt = Date.now();
       return base;
-    }).catch(function (error) {
+    }).catch(function () {
       SITE_STATE.base = FALLBACK_SITE;
       SITE_STATE.checkedAt = Date.now();
-      if (isPermissionError(error)) {
-        SITE_STATE.permissionError = error;
-        return FALLBACK_SITE;
-      }
       return FALLBACK_SITE;
     });
     SITE_STATE.promise = refresh.then(function (base) {
@@ -360,9 +324,7 @@ async function ensureSite() {
       return base;
     });
   }
-  const base = await SITE_STATE.promise;
-  if (SITE_STATE.permissionError) throw SITE_STATE.permissionError;
-  return base;
+  return SITE_STATE.promise;
 }
 
 function hasMore(doc) {
