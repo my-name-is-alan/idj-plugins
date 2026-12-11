@@ -49,6 +49,7 @@ const IMAGE_TRANSFORM = {
 };
 
 const ENCRYPTED_IMAGE_PATH = /\/(?:xiao|upload|upload_01|uploads|hc237|upload-images)\//i;
+const ENCRYPTED_IMAGE_HOST = /(^|\.)(?:vojggi\.cn|biacea\.cn)$/i;
 const PROMO_TEXT = /(?:最新吃瓜地址|永久回家地址|永久网站地址|回家邮箱|911爆料官方app)/i;
 const AD_TITLE = /(?:广告|推广|赞助|商务合作|新葡京|威尼斯人|澳门博彩|棋牌|彩票|娱乐城|首存|注册送|充值优惠|最新地址|永久地址|回家地址|备用网址|官方app|官方直营|app直播|章鱼导航|官方QQ群|AI换脸|立即下载)/i;
 const AD_CARD_CLASS = /(?:post-list-ad|post-card-ads|ad-item|ad-slot|advert|promotion|promo(?:tion)?[-_]?|pgx-card|sponsor)/i;
@@ -378,7 +379,7 @@ function imageNeedsDecrypt(url) {
   // QuickJS intentionally has no browser `URL` global. The host supplies host.url.resolve,
   // which is enough for relative links; this small parser is only for hostname/path tests.
   const m = String(url || '').match(/^https?:\/\/([^/?#]+)([^?#]*)/i);
-  if (!m || !/(^|\.)vojggi\.cn$/i.test(m[1])) return false;
+  if (!m || !ENCRYPTED_IMAGE_HOST.test(m[1])) return false;
   return ENCRYPTED_IMAGE_PATH.test(m[2] || '');
 }
 
